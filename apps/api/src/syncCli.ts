@@ -1,8 +1,30 @@
 // `npm run sync` → sincroniza CESUR en un proceso propio (no le afectan los reinicios del servidor de desarrollo)
 // y espera a que terminen las videoclases en cola. Pensado también para programarlo (Programador de tareas).
 //   --inventory   solo inventario, sin descargas
+//   --digest      además, genera el resumen diario (PDF) y lo sube a OneDrive
+//   --if-due      no hace nada si el resumen de hoy (a partir de las 21:00) ya se envió. Permite lanzarlo también
+//                 al iniciar sesión o al despertar el PC: si estaba dormido a las 21:00, el resumen sale al volver.
 process.removeAllListeners('warning');
 const { config } = await import('./config');
+if (process.argv.includes('--if-due')) {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const now = new Date();
+  const due = new Date(now);
+  due.setHours(21, 0, 0, 0);
+  if (now < due) due.setDate(due.getDate() - 1);
+  let last = 0;
+  try {
+    const state = fs.readFileSync(path.join(config.paths.data, 'digest-state.json'), 'utf8');
+    last = new Date((JSON.parse(state) as { lastSentAt: string }).lastSentAt).getTime();
+  } catch {
+    /* nunca enviado */
+  }
+  if (last >= due.getTime()) {
+    console.log(`Resumen ya enviado (${new Date(last).toLocaleString('es-ES')}); nada que hacer.`);
+    process.exit(0);
+  }
+}
 const { createContainer } = await import('./container');
 
 const c = createContainer(config);

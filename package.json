@@ -27,7 +27,8 @@
     "test": "npm run test --workspaces --if-present",
     "setup:transcription": "node scripts/setup-transcription.mjs",
     "sync": "npm run sync -w @studyvault/api --",
-    "daily": "npm run daily -w @studyvault/api"
+    "daily": "npm run daily -w @studyvault/api",
+    "daily:if-due": "npm run daily:if-due -w @studyvault/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "sync": "tsx --env-file-if-exists=../../.env src/syncCli.ts",
-    "daily": "tsx --env-file-if-exists=../../.env src/syncCli.ts --digest"
+    "daily": "tsx --env-file-if-exists=../../.env src/syncCli.ts --digest",
+    "daily:if-due": "tsx --env-file-if-exists=../../.env src/syncCli.ts --digest --if-due"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.1",
