@@ -87,8 +87,13 @@ export class RecordingService {
     for (const r of recs) {
       const subjectId = ids.subject(r.subjectExternalId);
       const unitId = ids.unit(r.unitExternalId);
-      const existing = this.db.get<{ id: number; remote_version: string | null; status: string }>(
-        'SELECT id, remote_version, status FROM recordings WHERE source_id = ? AND external_id = ?',
+      const existing = this.db.get<{
+        id: number;
+        remote_version: string | null;
+        status: string;
+        transcript_json: string | null;
+      }>(
+        'SELECT id, remote_version, status, transcript_json FROM recordings WHERE source_id = ? AND external_id = ?',
         sourceId,
         r.externalId,
       );
@@ -134,7 +139,15 @@ export class RecordingService {
           r.url,
           existing.id,
         );
-        if (existing.remote_version !== r.version) {
+        if (existing.remote_version !== r.version && r.platform === 'zoom' && existing.transcript_json) {
+          // Una grabación de Zoom terminada no cambia: un cambio de huella no justifica borrar lo ya procesado.
+          this.db.run(
+            'UPDATE recordings SET remote_version = ?, media_ref = ? WHERE id = ?',
+            r.version,
+            r.mediaRef ?? null,
+            existing.id,
+          );
+        } else if (existing.remote_version !== r.version) {
           this.db.run(
             `UPDATE recordings SET remote_version = ?, media_mode = ?, media_ref = ?, media_mime = ?, status = ?, status_detail = ?,
                transcript_json = ?, transcript_engine = ?, analysis_json = ? WHERE id = ?`,

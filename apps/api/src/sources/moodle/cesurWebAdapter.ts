@@ -716,7 +716,8 @@ export function zoomToRemote(
     platform: 'zoom',
     url: room.viewUrl,
     // «z2»: desde el 25/10/2026 las grabaciones de Zoom se procesan (transcripción de Zoom o audio descargable).
-    version: `${r.meetingId}:${r.start}:${r.files.length}:z2`,
+    // Sin el número de ficheros: la ficha de Zoom a veces no se lee y eso no es un cambio real de la grabación.
+    version: `${r.meetingId}:${r.start}:z3`,
     media: 'download',
     mediaRef: JSON.stringify({ ltiCmid: room.cmid, topic: r.topic }),
     mediaMime: 'audio/mp4',
