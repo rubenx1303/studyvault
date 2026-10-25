@@ -146,14 +146,20 @@ export class CesurWebAdapter implements SourceAdapter {
       parts.push(
         ...extractCaptivateTexts((await this.session.download(base + cpm, true)).body.toString('utf8')),
       );
-    for (const page of files.filter((x) => /^wor\/.+\.html?$/i.test(x)).slice(0, 80)) {
+    // Captivate: páginas web internas (wor/). Otros generadores (p. ej. los de Inglés) reparten el contenido en
+    // muchas páginas cortas content/<uuid>.html: se admiten fragmentos más breves.
+    const pages = [
+      ...files.filter((x) => /^wor\/.+\.html?$/i.test(x)).map((p) => ({ p, min: 8 })),
+      ...files.filter((x) => /^content\/.+\.html?$/i.test(x)).map((p) => ({ p, min: 3 })),
+    ].slice(0, 400);
+    for (const { p: page, min } of pages) {
       const html = (await this.session.download(base + page, true)).body.toString('utf8');
       const text = decodeEntities(
         html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' '),
       )
         .replace(/\s+/g, ' ')
         .trim();
-      if (text.split(' ').length >= 8) parts.push(text);
+      if (text.split(' ').length >= min) parts.push(text);
     }
     if (!parts.length)
       throw new Error('El paquete no contiene texto legible (puede ser solo imágenes o vídeo)');

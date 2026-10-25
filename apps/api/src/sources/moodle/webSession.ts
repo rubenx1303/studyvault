@@ -363,7 +363,8 @@ export class MoodleWebSession {
           throw new Error('WRONG_PASSCODE');
       }
       const vtt = await vttPromise;
-      if (vtt && /-->/.test(vtt)) return { vtt, audioPath: null };
+      // Si se pidió el audio (p. ej. la transcripción de Zoom estaba incompleta), se descarga aunque haya VTT.
+      if (!opts.downloadTo && vtt && /-->/.test(vtt)) return { vtt, audioPath: null };
 
       if (opts.downloadTo) {
         const link = player.getByText(/^Descargar|^Download/i).first();

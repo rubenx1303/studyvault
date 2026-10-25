@@ -7,6 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '127.0.0.1',
+    // Acceso desde el móvil por la red privada de Tailscale (`tailscale serve`): solo dispositivos de tu cuenta.
+    allowedHosts: ['.ts.net'],
     proxy: { '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? 4317}`, changeOrigin: false } },
   },
 });

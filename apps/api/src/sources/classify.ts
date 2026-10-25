@@ -47,6 +47,7 @@ export function isIndexable(filename: string): boolean {
   return [
     '.pdf',
     '.docx',
+    '.doc',
     '.pptx',
     '.txt',
     '.md',

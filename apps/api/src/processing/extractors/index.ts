@@ -21,6 +21,8 @@ export async function extract(buffer: Buffer, filename: string): Promise<Extract
       return extractPdf(buffer);
     case '.docx':
       return extractDocx(buffer);
+    case '.doc':
+      return extractDoc(buffer);
     case '.pptx':
       return extractPptx(buffer);
     case '.html':
@@ -29,6 +31,14 @@ export async function extract(buffer: Buffer, filename: string): Promise<Extract
     default:
       return { segments: [{ page: null, section: null, text: buffer.toString('utf8') }], pageCount: null };
   }
+}
+
+/** Word 97-2003 (.doc): formato binario antiguo; se extrae el texto plano por párrafos. */
+async function extractDoc(buffer: Buffer): Promise<Extracted> {
+  const { default: WordExtractor } = await import('word-extractor');
+  const doc = await new WordExtractor().extract(buffer);
+  const text = doc.getBody().replace(/\r/g, '\n');
+  return { segments: [{ page: null, section: null, text }], pageCount: null };
 }
 
 async function extractPdf(buffer: Buffer): Promise<Extracted> {

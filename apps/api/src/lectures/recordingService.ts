@@ -200,6 +200,20 @@ export class RecordingService {
     try {
       let segments: TranscriptSegment[] | null = row.transcript_json ? JSON.parse(row.transcript_json) : null;
       let engine = row.transcript_engine;
+      // Transcripción de la plataforma que parecía incompleta: respaldo si el audio no se puede obtener.
+      let partial: { segments: TranscriptSegment[]; engine: string } | null = null;
+      const savePlatform = (caps: { segments: TranscriptSegment[]; engine: string }) => {
+        segments = caps.segments;
+        engine = caps.engine;
+        this.db.run(
+          `UPDATE recordings SET transcript_json = ?, transcript_engine = ?, language = 'es',
+             duration_sec = COALESCE(duration_sec, ?) WHERE id = ?`,
+          JSON.stringify(segments),
+          engine,
+          segments.at(-1)?.end ?? null,
+          id,
+        );
+      };
 
       // 0) Transcripción ofrecida por la propia plataforma (Zoom): sin descargar audio ni usar la GPU.
       if (!segments && row.media_mode === 'download') {
@@ -215,96 +229,32 @@ export class RecordingService {
               say(`Sin transcripción de la plataforma (${e.message}); se transcribirá el audio.`);
               return null;
             });
-          if (caps?.segments.length) {
-            segments = caps.segments;
-            engine = caps.engine;
-            this.db.run(
-              `UPDATE recordings SET transcript_json = ?, transcript_engine = ?, language = 'es',
-                 duration_sec = COALESCE(duration_sec, ?) WHERE id = ?`,
-              JSON.stringify(segments),
-              engine,
-              segments.at(-1)?.end ?? null,
-              id,
-            );
+          // Zoom a veces genera una transcripción casi vacía: si cubre menos de la mitad de la clase, se usa el audio.
+          const covered = caps?.segments.at(-1)?.end ?? 0;
+          if (caps?.segments.length && row.duration_sec && covered < row.duration_sec * 0.5) {
+            say('La transcripción de la plataforma está incompleta; se transcribirá el audio.');
+            partial = caps;
+          } else if (caps?.segments.length) {
+            savePlatform(caps);
           }
         }
       }
 
-      if (!segments) {
-        // 1) Medio local: subido manualmente o descargable desde la fuente autorizada
-        let mediaPath = row.media_path ? path.join(this.filesDir, row.media_path) : null;
-        if (!mediaPath || !fs.existsSync(mediaPath)) {
-          if (row.media_mode !== 'download') throw new Error('No hay medio disponible para transcribir');
-          const adapter = this.adapterFor(row.source_id);
-          if (!adapter?.downloadRecording) throw new Error('La fuente no permite descargar esta grabación');
-          this.setStatus(id, 'downloading');
-          say('Descargando grabación…');
-          const rel = path.join(
-            safeName(row.source_id),
-            'videoclases',
-            `${id}-${safeName(row.title, 80)}${extFor(row.media_mime)}`,
+      if (!segments)
+        try {
+          await this.transcribeMedia(
+            row,
+            say,
+            (w) => (wav = w),
+            (s, e) => ((segments = s), (engine = e)),
           );
-          mediaPath = path.join(this.filesDir, rel);
-          await fsp.mkdir(path.dirname(mediaPath), { recursive: true });
-          const remote = this.toRemote(row);
-          const { mime } = await adapter.downloadRecording(
-            remote,
-            mediaPath,
-            (m) => {
-              const pct = Number(m.match(/(\d+)%/)?.[1]);
-              if (this.current) this.current.pct = Number.isFinite(pct) ? pct : null;
-            },
-            { passcode: this.passcodes.get(id) },
+        } catch (err) {
+          if (!partial) throw err;
+          say(
+            `No se pudo usar el audio (${(err as Error).message}); se usa la transcripción de la plataforma.`,
           );
-          this.db.run(
-            'UPDATE recordings SET media_path = ?, media_mime = COALESCE(?, media_mime) WHERE id = ?',
-            rel,
-            mime,
-            id,
-          );
+          savePlatform(partial);
         }
-
-        // 2) Audio WAV mono 16 kHz
-        const ffmpeg = await findFfmpeg(this.ffmpegCandidates);
-        if (!ffmpeg) throw new Error('ffmpeg no está instalado. Ejecuta: npm run setup:transcription');
-        const ready = await this.transcriber.check();
-        if (!ready.ok) throw new Error(ready.reason ?? 'Motor de transcripción no disponible');
-        this.setStatus(id, 'extracting');
-        say('Extrayendo audio…');
-        wav = path.join(os.tmpdir(), `sv-rec-${id}-${Date.now()}.wav`);
-        const { durationSec } = await extractAudio(
-          ffmpeg,
-          mediaPath,
-          wav,
-          (p) => this.current && (this.current.pct = Math.round(p)),
-          row.duration_sec,
-        );
-        if (durationSec && !row.duration_sec)
-          this.db.run('UPDATE recordings SET duration_sec = ? WHERE id = ?', durationSec, id);
-
-        // 3) Transcripción con marcas temporales
-        this.setStatus(id, 'transcribing');
-        say(`Transcribiendo con ${this.transcriber.id} (${this.transcriber.model ?? ''})…`);
-        const subject = row.subject_id
-          ? this.db.get<{ name: string }>('SELECT name FROM subjects WHERE id = ?', row.subject_id)?.name
-          : null;
-        const t = await this.transcriber.transcribe(wav, {
-          language: 'es',
-          prompt: `Clase del ciclo DAM${subject ? ` de ${subject}` : ''}: ${row.title}. Términos: Java, JDBC, DAO, Repository, PreparedStatement, SQL, Hibernate, JPA, JavaFX, Android, Kotlin, Git, API, framework.`,
-          onProgress: (pct) => this.current && (this.current.pct = pct),
-        });
-        segments = t.segments;
-        engine = t.engine;
-        this.db.run(
-          'UPDATE recordings SET transcript_json = ?, transcript_engine = ?, language = ? WHERE id = ?',
-          JSON.stringify(segments),
-          engine,
-          t.language,
-          id,
-        );
-        if (!row.duration_sec && t.durationSec)
-          this.db.run('UPDATE recordings SET duration_sec = ? WHERE id = ?', t.durationSec, id);
-      }
       if (!segments?.length) throw new Error('La transcripción está vacía');
 
       // 4) Indexar como fuente RAG (documento "lecture" con fragmentos con marca temporal)
@@ -454,6 +404,89 @@ export class RecordingService {
         filename: h.filename,
         page: h.bestPage,
       }));
+  }
+
+  /** Descarga (si hace falta) el medio de una grabación, extrae el audio y lo transcribe con el motor configurado. */
+  private async transcribeMedia(
+    row: Row,
+    say: (m: string) => void,
+    setWav: (wav: string) => void,
+    setResult: (segments: TranscriptSegment[], engine: string) => void,
+  ) {
+    const id = row.id;
+    // 1) Medio local: subido manualmente o descargable desde la fuente autorizada
+    let mediaPath = row.media_path ? path.join(this.filesDir, row.media_path) : null;
+    if (!mediaPath || !fs.existsSync(mediaPath)) {
+      if (row.media_mode !== 'download') throw new Error('No hay medio disponible para transcribir');
+      const adapter = this.adapterFor(row.source_id);
+      if (!adapter?.downloadRecording) throw new Error('La fuente no permite descargar esta grabación');
+      this.setStatus(id, 'downloading');
+      say('Descargando grabación…');
+      const rel = path.join(
+        safeName(row.source_id),
+        'videoclases',
+        `${id}-${safeName(row.title, 80)}${extFor(row.media_mime)}`,
+      );
+      mediaPath = path.join(this.filesDir, rel);
+      await fsp.mkdir(path.dirname(mediaPath), { recursive: true });
+      const remote = this.toRemote(row);
+      const { mime } = await adapter.downloadRecording(
+        remote,
+        mediaPath,
+        (m) => {
+          const pct = Number(m.match(/(\d+)%/)?.[1]);
+          if (this.current) this.current.pct = Number.isFinite(pct) ? pct : null;
+        },
+        { passcode: this.passcodes.get(id) },
+      );
+      this.db.run(
+        'UPDATE recordings SET media_path = ?, media_mime = COALESCE(?, media_mime) WHERE id = ?',
+        rel,
+        mime,
+        id,
+      );
+    }
+
+    // 2) Audio WAV mono 16 kHz
+    const ffmpeg = await findFfmpeg(this.ffmpegCandidates);
+    if (!ffmpeg) throw new Error('ffmpeg no está instalado. Ejecuta: npm run setup:transcription');
+    const ready = await this.transcriber.check();
+    if (!ready.ok) throw new Error(ready.reason ?? 'Motor de transcripción no disponible');
+    this.setStatus(id, 'extracting');
+    say('Extrayendo audio…');
+    const wav = path.join(os.tmpdir(), `sv-rec-${id}-${Date.now()}.wav`);
+    setWav(wav);
+    const { durationSec } = await extractAudio(
+      ffmpeg,
+      mediaPath,
+      wav,
+      (p) => this.current && (this.current.pct = Math.round(p)),
+      row.duration_sec,
+    );
+    if (durationSec && !row.duration_sec)
+      this.db.run('UPDATE recordings SET duration_sec = ? WHERE id = ?', durationSec, id);
+
+    // 3) Transcripción con marcas temporales
+    this.setStatus(id, 'transcribing');
+    say(`Transcribiendo con ${this.transcriber.id} (${this.transcriber.model ?? ''})…`);
+    const subject = row.subject_id
+      ? this.db.get<{ name: string }>('SELECT name FROM subjects WHERE id = ?', row.subject_id)?.name
+      : null;
+    const t = await this.transcriber.transcribe(wav, {
+      language: 'es',
+      prompt: `Clase del ciclo DAM${subject ? ` de ${subject}` : ''}: ${row.title}. Términos: Java, JDBC, DAO, Repository, PreparedStatement, SQL, Hibernate, JPA, JavaFX, Android, Kotlin, Git, API, framework.`,
+      onProgress: (pct) => this.current && (this.current.pct = pct),
+    });
+    setResult(t.segments, t.engine);
+    this.db.run(
+      'UPDATE recordings SET transcript_json = ?, transcript_engine = ?, language = ? WHERE id = ?',
+      JSON.stringify(t.segments),
+      t.engine,
+      t.language,
+      id,
+    );
+    if (!row.duration_sec && t.durationSec)
+      this.db.run('UPDATE recordings SET duration_sec = ? WHERE id = ?', t.durationSec, id);
   }
 
   private toRemote(row: Row): RemoteRecording {

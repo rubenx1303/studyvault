@@ -25,10 +25,12 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.4.299",
     "playwright-core": "^1.64.1",
+    "word-extractor": "^1.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/word-extractor": "^1.0.6",
     "pino-pretty": "^13.2.0",
     "tsx": "^4.23.15",
     "vitest": "^5.0.5"
