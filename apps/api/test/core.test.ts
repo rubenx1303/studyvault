@@ -50,7 +50,7 @@ describe('extracción', () => {
     const docx = await demo.download({ downloadRef: 'ad-ud1-caso' } as RemoteFile);
     const d = await extract(docx, 'caso.docx');
     expect(d.segments.map((s) => s.section)).toContain('Requisitos');
-  });
+  }, 20_000); // genera y lee PDF reales: con la GPU ocupada puede pasar de los 5 s por defecto
 });
 
 describe('Moodle', () => {
