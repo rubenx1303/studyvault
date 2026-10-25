@@ -89,3 +89,10 @@ _Última actualización: 2026-10-24_
 - Limpieza de salida de modelos locales: `cleanMarkdown` (quita ```markdown) e `isExamStatement` (quita el eco de la plantilla y los «no se especifica»).
 - El resumen diario (`digest.ts`) va ahora por asignatura: lo urgente (7 días), avisos, tareas, documentos, cada tutoría con su análisis, y una tabla de entregas a 3 semanas.
 - El servicio de Ollama tiene que estar en marcha (la app de Ollama arranca con Windows). Sin él, el análisis de las videoclases nuevas falla y se puede repetir con «Reprocesar».
+
+## Acceso cómodo y móvil (2026-10-25)
+- Acceso directo «StudyVault» en el Escritorio → `scripts/abrir-studyvault.cmd` (arranca el servidor si hace falta y abre el navegador).
+- Tarea «StudyVault - Servidor»: arranca `npm run dev` oculto al iniciar sesión en Windows (log en %LOCALAPPDATA%\StudyVault\servidor.log).
+- Tailscale (cuenta personal, no la de CESUR): PC + iPhone. `tailscale serve --bg 5173` publica la app SOLO en la red privada por HTTPS (MagicDNS del PC; ver `tailscale serve status`). Vite admite hosts `.ts.net`.
+- Copia privada del código en GitHub (repo privado `studyvault`); los datos personales nunca se suben.
+- Pendiente opcional: los temporizadores de reactivación con batería están desactivados (`powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1` como administrador).
