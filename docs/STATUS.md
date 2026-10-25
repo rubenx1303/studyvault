@@ -100,3 +100,4 @@ _Última actualización: 2026-10-24_
 - iPhone: entrada por IP sin DNS: `tailscale serve --bg --tcp=8080 tcp://127.0.0.1:4317` (http://<IP Tailscale del PC>:8080), porque Safari no resolvía el nombre .ts.net.
 - iPhone: Tailscale apunta a la API (puerto 4317), que sirve la web compilada (`apps/web/dist`); el modo desarrollo de Vite dejaba la pantalla en negro en Safari. La tarea de inicio compila la web antes de arrancar (`npm run build`, luego `npm run dev`).
 - Avisos: la app móvil de Power Automate no está disponible en la App Store del usuario; el flujo de avisos envía además un correo a su Hotmail (asunto = el aviso).
+- Servidor al iniciar sesión: acceso directo «StudyVault (servidor)» en la carpeta Inicio → `scripts/servidor-oculto.vbs` → `scripts/servidor.cmd` (compila la web y arranca; log en %LOCALAPPDATA%\StudyVault\servidor.log). Sustituye a la tarea «StudyVault - Servidor» (el Programador cerraba sus procesos). Los .cmd van con CRLF.
