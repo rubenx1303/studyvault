@@ -97,5 +97,6 @@ _Última actualización: 2026-10-24_
 - Copia privada del código en GitHub (repo privado `studyvault`); los datos personales nunca se suben.
 - Pendiente opcional: los temporizadores de reactivación con batería están desactivados (`powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1` como administrador).
 - Estado de entrega: la sync lee la tabla «Estado de la entrega» de cada tarea (solo clases CSS) → `tasks.remote_submission`/`remote_graded` (migración v3). Entregada en el campus ⇒ tarea «hecha» en local; aviso «Calificada: …» al pasar a calificada. Insignias en el panel: Entregada / Calificada / Borrador / Sin entregar.
+- iPhone: entrada por IP sin DNS: `tailscale serve --bg --tcp=8080 tcp://127.0.0.1:4317` (http://<IP Tailscale del PC>:8080), porque Safari no resolvía el nombre .ts.net.
 - iPhone: Tailscale apunta a la API (puerto 4317), que sirve la web compilada (`apps/web/dist`); el modo desarrollo de Vite dejaba la pantalla en negro en Safari. La tarea de inicio compila la web antes de arrancar (`npm run build`, luego `npm run dev`).
 - Avisos: la app móvil de Power Automate no está disponible en la App Store del usuario; el flujo de avisos envía además un correo a su Hotmail (asunto = el aviso).
