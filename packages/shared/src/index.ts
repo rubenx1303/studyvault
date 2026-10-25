@@ -64,6 +64,9 @@ export interface TaskItem {
   cutoffAt: string | null;
   url: string | null;
   localStatus: TaskLocalStatus;
+  /** Estado de tu entrega según el campus (solo lectura). */
+  submission?: 'submitted' | 'draft' | 'none' | null;
+  graded?: boolean | null;
   documents: Pick<DocumentItem, 'id' | 'title' | 'filename' | 'mime'>[];
   updatedAt: string;
 }

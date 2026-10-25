@@ -235,4 +235,13 @@ export const migrations: { version: number; name: string; sql: string }[] = [
       ALTER TABLE chunks ADD COLUMN end_sec REAL;
     `,
   },
+  {
+    version: 3,
+    name: 'task-submission',
+    sql: /* sql */ `
+      -- Estado de la entrega tal como lo muestra el campus al alumno (solo lectura): submitted | draft | none.
+      ALTER TABLE tasks ADD COLUMN remote_submission TEXT;
+      ALTER TABLE tasks ADD COLUMN remote_graded INTEGER;
+    `,
+  },
 ];

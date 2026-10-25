@@ -85,6 +85,9 @@ export interface RemoteTask {
   url: string | null;
   version: string;
   attachmentFileIds: string[];
+  /** Estado de TU entrega según el campus (lectura): enviada, borrador o sin enviar. null si no se conoce. */
+  submission?: 'submitted' | 'draft' | 'none' | null;
+  graded?: boolean | null;
 }
 
 export interface RemoteMessage {

@@ -128,9 +128,20 @@ export function TaskRow({ task, showSubject = true }: { task: TaskItem; showSubj
           {[showSubject ? task.subjectName : null, task.unitName].filter(Boolean).join(' · ')}
         </div>
       </div>
+      <SubmissionBadge task={task} />
       {task.localStatus !== 'done' && <Badge tone={due.tone}>{due.label}</Badge>}
     </Link>
   );
+}
+
+/** Estado de la entrega tal como lo muestra el campus (lo lee la sincronización; StudyVault no entrega nada). */
+export function SubmissionBadge({ task }: { task: TaskItem }) {
+  if (task.graded) return <Badge tone="ok">Calificada</Badge>;
+  if (task.submission === 'submitted') return <Badge tone="ok">Entregada</Badge>;
+  if (task.submission === 'draft') return <Badge tone="warn">Borrador sin enviar</Badge>;
+  if (task.submission === 'none' && task.dueAt && new Date(task.dueAt) < new Date())
+    return <Badge tone="danger">Sin entregar</Badge>;
+  return null;
 }
 
 export function MessageRow({ msg, expanded = false }: { msg: MessageItem; expanded?: boolean }) {

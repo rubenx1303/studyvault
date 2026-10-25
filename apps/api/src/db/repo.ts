@@ -192,6 +192,9 @@ export class Repo {
       cutoffAt: s(r.cutoff_at),
       url: s(r.url),
       localStatus: String(r.local_status) as TaskLocalStatus,
+      submission: (s(r.remote_submission) as TaskItem['submission']) ?? null,
+      graded:
+        r.remote_graded === null || r.remote_graded === undefined ? null : Number(r.remote_graded) === 1,
       documents: this.taskDocs(Number(r.id)),
       updatedAt: String(r.updated_at),
     };

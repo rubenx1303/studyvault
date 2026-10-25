@@ -141,6 +141,36 @@ export class SyncService {
     }
   }
 
+  /**
+   * Estado de la entrega leído del campus. Si el campus dice que la enviaste, la tarea se marca como hecha
+   * en StudyVault (estado local; nunca se escribe nada en CESUR). Avisa cuando una entrega pasa a calificada.
+   */
+  private applySubmission(
+    job: SyncJob,
+    taskId: number,
+    t: { title: string; submission?: string | null; graded?: boolean | null },
+    subjectId: number | null,
+  ) {
+    if (t.submission === undefined || t.submission === null) return;
+    const prev = this.db.get<{ remote_graded: number | null; local_status: string }>(
+      'SELECT remote_graded, local_status FROM tasks WHERE id = ?',
+      taskId,
+    );
+    this.db.run(
+      'UPDATE tasks SET remote_submission = ?, remote_graded = ? WHERE id = ?',
+      t.submission,
+      t.graded ? 1 : 0,
+      taskId,
+    );
+    if (t.submission === 'submitted' && prev?.local_status !== 'done')
+      this.db.run(
+        `UPDATE tasks SET local_status = 'done', updated_at = datetime('now') WHERE id = ?`,
+        taskId,
+      );
+    if (t.graded && prev?.remote_graded === 0)
+      this.change(job, 'task', taskId, 'modified', `Calificada: ${t.title}`, subjectId);
+  }
+
   private change(
     job: SyncJob,
     entityType: EntityType,
@@ -409,6 +439,7 @@ export class SyncService {
           );
         }
       }
+      this.applySubmission(job, taskId, t, subjectId);
       this.db.run('DELETE FROM task_documents WHERE task_id = ?', taskId);
       for (const fid of t.attachmentFileIds) {
         const docId = docIdByExternal.get(fid);

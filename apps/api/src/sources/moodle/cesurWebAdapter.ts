@@ -313,14 +313,26 @@ export class CesurWebAdapter implements SourceAdapter {
               break;
             }
             case 'assign': {
-              const page = await s.parsePage<{ intro: string; files: { name: string; url: string }[] }>(
+              const page = await s.parsePage<{
+                intro: string;
+                files: { name: string; url: string }[];
+                submission: 'submitted' | 'draft' | 'none' | null;
+                graded: boolean | null;
+              }>(
                 viewUrl,
                 `(doc) => {
                   const intro = doc.querySelector('.activity-description, #intro');
                   // Solo adjuntos del enunciado (introattachment); nunca archivos entregados.
                   const files = [...doc.querySelectorAll('a[href*="/mod_assign/introattachment/"], a[href*="/mod_assign/intro/"]')]
                     .map((a) => ({ name: a.textContent.trim(), url: a.href }));
-                  return { intro: intro ? intro.innerHTML : '', files };
+                  // Estado de la entrega (tabla que el campus muestra al alumno): solo las clases CSS, nunca los ficheros.
+                  const table = doc.querySelector('.submissionstatustable, table.generaltable');
+                  const cls = table ? [...table.querySelectorAll('td')].map((td) => td.className).join(' ') : '';
+                  const submission = !table ? null
+                    : /submissionstatussubmitted/.test(cls) ? 'submitted'
+                    : /submissionstatusdraft/.test(cls) ? 'draft' : 'none';
+                  const graded = !table ? null : cls.split(' ').includes('submissiongraded');
+                  return { intro: intro ? intro.innerHTML : '', files, submission, graded };
                 }`,
               );
               const ev = due.get(cm.id);
@@ -355,6 +367,8 @@ export class CesurWebAdapter implements SourceAdapter {
                 url: viewUrl,
                 version: `${ev?.timesort ?? 0}:${ev?.timemodified ?? 0}:${page.files.length}`,
                 attachmentFileIds: attachmentIds,
+                submission: page.submission,
+                graded: page.graded,
               } satisfies RemoteTask);
               break;
             }
