@@ -28,6 +28,13 @@ if (process.argv.includes('--if-due')) {
 const { createContainer } = await import('./container');
 
 const c = createContainer(config);
+// Copia de seguridad antes de tocar nada (se conservan 7 días).
+{
+  const { backupDatabase } = await import('./db/backup');
+  const path = await import('node:path');
+  const saved = backupDatabase(c.db, path.join(path.dirname(config.paths.data), 'backups'));
+  if (saved) console.log(`Copia de seguridad: ${saved}`);
+}
 const sourceId = config.mode === 'demo' ? 'demo-campus' : 'cesur';
 const adapter = c.adapters.get(sourceId);
 if (!adapter) throw new Error(`Fuente ${sourceId} no disponible`);

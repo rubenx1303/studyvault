@@ -121,6 +121,15 @@ export function buildDigest(db: Db, opts: Opts): Digest {
     new Date(now.getTime() + 21 * 86_400_000).toISOString(),
   );
   const in7 = new Date(now.getTime() + 7 * 86_400_000).toISOString();
+  // Vencidas y sin entregar según el campus: no deben desaparecer del resumen al pasar la fecha.
+  const overdue = db.all<{ title: string; subject: string | null; due_at: string; url: string | null }>(
+    `SELECT t.title, s.name subject, t.due_at, t.url
+       FROM tasks t LEFT JOIN subjects s ON s.id = t.subject_id
+      WHERE t.due_at IS NOT NULL AND t.due_at < ? AND t.local_status != 'done'
+        AND COALESCE(t.remote_submission, '') != 'submitted'
+      ORDER BY t.due_at`,
+    now.toISOString(),
+  );
 
   // Agrupar todo por asignatura.
   const bySubject = new Map<string, string[]>();
@@ -191,6 +200,7 @@ export function buildDigest(db: Db, opts: Opts): Digest {
 <h1>Tu resumen de CESUR</h1>
 <div class="sub">${esc(day)} · novedades desde ${esc(fmt(opts.since.toISOString()))}</div>
 ${opts.warning ? `<div class="box">${esc(opts.warning)}</div>` : ''}
+${overdue.length ? `<div class="box" style="background:#fee2e2"><b>Vencidas y sin entregar:</b>${ul(overdue.map((t) => `<b>${esc(fmt(t.due_at))}</b>: ${link(t.title, t.url)} <span class="muted">· ${esc(t.subject ?? '')}</span>`))}</div>` : ''}
 ${urgent.length ? `<div class="box"><b>Lo urgente (próximos 7 días):</b>${ul(urgent.map((t) => `<b>${esc(fmt(t.due_at))}</b>: ${link(t.title, t.url)} <span class="muted">· ${esc(t.subject ?? '')}</span>`))}</div>` : ''}
 ${news ? '' : '<p>No hay novedades en el campus desde el último resumen.</p>'}
 ${sections.join('\n')}

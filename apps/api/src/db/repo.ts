@@ -224,7 +224,8 @@ export class Repo {
   upcomingTasks(limit = 6): TaskItem[] {
     return this.db
       .all(
-        `${TASK_SELECT} WHERE t.local_status != 'done' AND (t.due_at IS NULL OR t.due_at >= datetime('now', '-1 day'))
+        // Todo lo no entregado, también lo vencido (primero, por fecha): si no, una entrega olvidada desaparece del panel.
+        `${TASK_SELECT} WHERE t.local_status != 'done' AND COALESCE(t.remote_submission, '') != 'submitted'
          ORDER BY t.due_at IS NULL, t.due_at LIMIT ?`,
         limit,
       )

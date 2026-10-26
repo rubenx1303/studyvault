@@ -72,7 +72,7 @@ export async function registerRoutes(app: FastifyInstance, c: Container) {
   await registerRecordingRoutes(app, c);
 
   app.get('/api/dashboard', async (): Promise<DashboardData> => ({
-    upcomingTasks: repo.upcomingTasks(6),
+    upcomingTasks: repo.upcomingTasks(8),
     recentMessages: repo.messages({ limit: 5 }),
     newDocuments: repo.recentDocuments(6),
     unseenChanges: repo.changes({ unseenOnly: true, limit: 50 }),

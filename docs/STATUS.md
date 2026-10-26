@@ -103,3 +103,9 @@ _Última actualización: 2026-10-24_
 - Servidor al iniciar sesión: acceso directo «StudyVault (servidor)» en la carpeta Inicio → `scripts/servidor-oculto.vbs` → `scripts/servidor.cmd` (compila la web y arranca; log en %LOCALAPPDATA%\StudyVault\servidor.log). Sustituye a la tarea «StudyVault - Servidor» (el Programador cerraba sus procesos). Los .cmd van con CRLF.
 - Tailscale en modo desatendido (`tailscale set --unattended`, ForceDaemon): sin él, al cerrar la app de la bandeja el PC se desconectaba de la tailnet (estado NoState).
 - Resumen diario a prueba de suspensión: el 25/10 el portátil (espera moderna) estaba en suspensión profunda a las 21:00 y la tarea no corrió. Ahora la tarea se dispara a las 21:00, al iniciar sesión (+3 min) y al despertar (evento Power-Troubleshooter 1, +2 min) con `npm run daily:if-due`, que sale sin hacer nada si el resumen del día (desde las 21:00) ya se envió (`digest-state.json`).
+
+## Incidente 26/10: base de datos vacía
+- Tras el reinicio, a las 12:29 arrancaron 4 copias del servidor a la vez (varios clics en el icono del escritorio mientras arrancaba) y la base de datos apareció recreada desde cero (tareas, avisos, grabaciones y análisis perdidos; los ficheros descargados y la sesión sobrevivieron). Causa exacta no determinada.
+- Medidas: (1) una sola instancia: `src/index.ts` comprueba el puerto ANTES de abrir la base de datos y se cierra si ya hay otra; (2) copias de seguridad diarias con `VACUUM INTO` en `%LOCALAPPDATA%\StudyVault\backups` (al arrancar el servidor y antes de cada sync; 7 días; nunca sobrescribe con una base vacía). Restaurar = parar el servidor y copiar la copia sobre `data\studyvault.db`.
+- Datos reconstruidos con `npm run sync` (campus + Zoom + Ollama).
+- Tareas: la página agrupa Pendientes (vencidas sin entregar / próximas / sin fecha), Entregadas y Todas; el panel y el resumen diario incluyen las vencidas sin entregar.

@@ -1,3 +1,5 @@
+import net from 'node:net';
+import path from 'node:path';
 import fs from 'node:fs';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
@@ -5,9 +7,23 @@ import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { config } from './config';
 import { createContainer } from './container';
+import { backupDatabase } from './db/backup';
 import { registerRoutes } from './routes';
 
 process.removeAllListeners('warning'); // silencia el ExperimentalWarning de node:sqlite
+
+// Una sola instancia: si el puerto ya está ocupado, StudyVault ya está en marcha y esta copia se va SIN abrir la
+// base de datos (varias copias arrancando a la vez sobre la misma base de datos acabaron perdiendo los datos).
+const portInUse = await new Promise<boolean>((resolve) => {
+  const probe = net.createServer();
+  probe.once('error', () => resolve(true));
+  probe.once('listening', () => probe.close(() => resolve(false)));
+  probe.listen(config.port, config.host);
+});
+if (portInUse) {
+  console.log(`StudyVault ya está en marcha en el puerto ${config.port}; esta copia no se inicia.`);
+  process.exit(0);
+}
 
 const app = Fastify({
   logger: {
@@ -22,6 +38,11 @@ const app = Fastify({
 });
 
 const container = createContainer(config);
+try {
+  backupDatabase(container.db, path.join(path.dirname(config.paths.data), 'backups'));
+} catch (err) {
+  app.log.warn({ err }, 'No se pudo hacer la copia de seguridad de la base de datos');
+}
 
 // Solo escucha en localhost y solo acepta el frontend local (la app es personal; no se expone a la red).
 await app.register(cors, { origin: [/^http:\/\/(localhost|127\.0\.0\.1):\d+$/] });
