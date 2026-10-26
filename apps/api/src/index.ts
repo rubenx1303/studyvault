@@ -7,7 +7,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { config } from './config';
 import { createContainer } from './container';
-import { backupDatabase } from './db/backup';
+import { backupDatabase, restoreIfEmpty } from './db/backup';
 import { registerRoutes } from './routes';
 
 process.removeAllListeners('warning'); // silencia el ExperimentalWarning de node:sqlite
@@ -37,6 +37,8 @@ const app = Fastify({
   bodyLimit: 25 * 1024 * 1024,
 });
 
+const restored = restoreIfEmpty(config.paths.db, path.join(path.dirname(config.paths.data), 'backups'));
+if (restored) console.log(`Base de datos vacía: restaurada la copia de seguridad ${restored}`);
 const container = createContainer(config);
 try {
   backupDatabase(container.db, path.join(path.dirname(config.paths.data), 'backups'));

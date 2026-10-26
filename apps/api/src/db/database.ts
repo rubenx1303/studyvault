@@ -12,7 +12,12 @@ export class Db {
   constructor(file: string) {
     if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
     this.raw = new DatabaseSync(file);
-    this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+    // Diario clásico (DELETE), no WAL: el servidor, la sincronización diaria y scripts sueltos abren la misma base de
+    // datos desde procesos distintos y a veces se cierran a la fuerza; con WAL los datos aún no volcados al fichero
+    // principal llegaron a perderse (26/10). Con DELETE cada transacción queda escrita en studyvault.db al confirmar.
+    this.raw.exec(
+      'PRAGMA busy_timeout = 10000; PRAGMA journal_mode = DELETE; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;',
+    );
     this.migrate();
   }
 

@@ -27,6 +27,12 @@ if (process.argv.includes('--if-due')) {
 }
 const { createContainer } = await import('./container');
 
+{
+  const { restoreIfEmpty } = await import('./db/backup');
+  const path = await import('node:path');
+  const restored = restoreIfEmpty(config.paths.db, path.join(path.dirname(config.paths.data), 'backups'));
+  if (restored) console.log(`Base de datos vacía: restaurada la copia de seguridad ${restored}`);
+}
 const c = createContainer(config);
 // Copia de seguridad antes de tocar nada (se conservan 7 días).
 {
