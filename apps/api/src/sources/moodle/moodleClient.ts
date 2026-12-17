@@ -55,8 +55,8 @@ export class MoodleClient {
         ['invalidtoken', 'accessexception'].includes(String(data.errorcode)) &&
         wsfunction === 'core_webservice_get_site_info'
       )
-        throw new SourceAuthError('El token de CESUR no es válido o ha caducado. Vuelve a iniciar sesión.');
-      if (data.errorcode === 'invalidtoken') throw new SourceAuthError('Token de CESUR inválido o caducado.');
+        throw new SourceAuthError('El token del campus no es válido o ha caducado. Vuelve a iniciar sesión.');
+      if (data.errorcode === 'invalidtoken') throw new SourceAuthError('Token del campus inválido o caducado.');
       throw new MoodleError(wsfunction, String(data.errorcode), String(data.message ?? data.exception));
     }
     return data;

@@ -2,9 +2,15 @@
 
 > Tu campus virtual (Moodle) convertido en un asistente de estudio personal: sincroniza temario, tareas, avisos y **tutorías grabadas en Zoom**, las transcribe y resume con **IA local**, responde preguntas **citando la página o el minuto exacto** y te manda cada día un **resumen por correo**. Todo en tu ordenador, gratis y en **solo lectura**.
 
-Lo construí para estudiar el CFGS de **Desarrollo de Aplicaciones Multiplataforma (DAM)** en un campus Moodle con login de Microsoft 365 y tutorías en Zoom. Además del uso diario, es un proyecto de automatización, gestión documental, RAG y arquitectura preparada para Azure.
+Nació para el campus de **CESUR** (Moodle + Microsoft 365 + Zoom), donde lo usé a diario estudiando el CFGS de Desarrollo de Aplicaciones Multiplataforma. Está pensado para **llevarse a otras plataformas**:
 
-<p align="center"><b>Campus (Moodle + SharePoint + Zoom)</b> → <b>StudyVault</b> → panel web · preguntas con citas · resumen PDF diario por correo</p>
+- **cualquier Moodle**, configurando la URL;
+- **cualquier plataforma**, usando una carpeta con tus apuntes;
+- **Canvas, Classroom, Blackboard o un campus propio**, escribiendo un adaptador (hay plantilla y guía).
+
+Además del uso diario, es un proyecto de automatización, gestión documental, RAG y arquitectura preparada para Azure.
+
+<p align="center"><b>Tu campus (o una carpeta con tus apuntes)</b> → <b>StudyVault</b> → panel web · preguntas con citas · tutorías resumidas · resumen PDF diario por correo</p>
 
 ---
 
@@ -132,14 +138,19 @@ Abre **http://localhost:5173**. El modo demo usa un campus ficticio (asignaturas
 
 </details>
 
-## Usarlo con tu propio campus
+## Llévalo a tu plataforma
 
-1. Revisa `.env`: `CESUR_BASE_URL` (la URL de tu Moodle) y `CESUR_BROWSER_CHANNEL` (`msedge` o `chrome`).
-2. `npm run cesur:login`: se abre el navegador y **tú** inicias sesión (con MFA si hace falta). StudyVault nunca ve tu contraseña.
-3. `npm run dev` → **http://localhost:5173** → «Generar inventario» (lista todo sin descargar) → «Sincronizar ahora».
-4. Opcional: `npm run setup -- --transcripcion`, `npm run setup -- --ia` y `npm run windows:automatizar`.
+| Tu caso                                             | Qué hacer                                                                                                                                                | Trabajo                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Cualquier plataforma** (UNIR, Canvas, Classroom…) | Descarga tus apuntes en `Carpeta/Asignatura/Unidad/fichero` y pon `LOCAL_FOLDER=` en `.env`. Las grabaciones que puedas descargar se suben desde la web. | Ninguno                  |
+| **Un campus Moodle**                                | `MOODLE_BASE_URL=https://campus.tucentro.es` en `.env` → `npm run cesur:login` (inicias sesión tú) → `npm run dev` → «Sincronizar ahora».                | Configurar               |
+| **Otra plataforma, sincronizada sola**              | Escribe un adaptador a partir de la plantilla `apps/api/src/sources/plantilla/`.                                                                         | Programar (horas o días) |
 
-> **Compatibilidad.** Está probado con un Moodle 4.x con Office 365, temario en SharePoint, buzón de mensajes propio del centro y Zoom LTI Pro. La parte común de Moodle (asignaturas, actividades, tareas y calendario) debería funcionar en otros campus. Las piezas específicas de cada centro, como el buzón, los paquetes interactivos o el LTI de videoconferencia, pueden necesitar ajustes en `apps/api/src/sources/moodle/`. Los _pull requests_ son bienvenidos.
+La guía completa, con lo que funciona en cualquier Moodle y lo que es propio de cada centro, está en **[docs/ADAPTADORES.md](docs/ADAPTADORES.md)**.
+
+> **Qué está probado.** El campus de CESUR (Moodle 4.x, Microsoft 365, temario en SharePoint, buzón propio de avisos y Zoom LTI Pro), la carpeta local y el modo demo. Los foros de avisos de Moodle estándar están implementados, pero no los he podido probar en un campus real: si los pruebas, cuéntamelo.
+
+Opcional, en cualquier caso: `npm run setup -- --transcripcion`, `npm run setup -- --ia` y `npm run windows:automatizar`.
 
 ### Proveedores de IA (`.env`)
 
@@ -150,6 +161,23 @@ Abre **http://localhost:5173**. El modo demo usa un campus ficticio (asignaturas
 | `openai-compatible` | según proveedor | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (LM Studio, GitHub Models…)      |
 | `azure-openai`      | pago por uso    | `LLM_BASE_URL=https://<recurso>.openai.azure.com`, `LLM_MODEL=<deployment>` |
 | `anthropic`         | pago por uso    | `LLM_API_KEY`, `LLM_MODEL`                                                  |
+
+## Ideas para seguir (¡contribuciones bienvenidas!)
+
+- **Más plataformas:** adaptadores para Canvas, Google Classroom, Blackboard o el campus de tu universidad ([guía](docs/ADAPTADORES.md)).
+- **Más videoconferencias:** grabaciones de Teams, Collaborate o BigBlueButton.
+- **OCR** para PDFs escaneados (Tesseract o Azure Document Intelligence).
+- **Repetición espaciada** para las tarjetas de estudio.
+- **Avisos por Telegram o Discord**, además del correo.
+- **Docker** y automatización para macOS y Linux (`cron`/`launchd`).
+- **Despliegue en Azure** pieza a pieza ([plan](docs/AZURE.md)).
+- **PWA** para instalarlo en el móvil como una app.
+
+Para contribuir: _fork_, rama, `npm run typecheck && npm run lint && npm test` y _pull request_.
+
+## Preguntas frecuentes
+
+¿Es legal? ¿Me sirve si estudio en otra universidad? ¿Necesito GPU? ¿Cuánto cuesta? ¿Funciona en Mac? Todo eso, en **[docs/FAQ.md](docs/FAQ.md)**.
 
 ## Problemas frecuentes
 

@@ -21,7 +21,7 @@ export async function obtainTokenInteractive(opts: {
   const passport = String(Math.floor(Math.random() * 1e12));
   const launchUrl = `${opts.baseUrl}/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=${passport}&urlscheme=moodlemobile`;
 
-  log('Abriendo navegador para el inicio de sesión en CESUR…');
+  log('Abriendo navegador para el inicio de sesión en el campus…');
   const browser = await chromium.launch({
     channel: opts.channel === 'chromium' ? undefined : opts.channel,
     headless: false,

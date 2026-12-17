@@ -93,7 +93,7 @@ export function TaskStatusButton({ task }: { task: TaskItem }) {
         e.preventDefault();
         m.mutate(NEXT[task.localStatus]);
       }}
-      title={`Estado local: ${STATUS_LABEL[task.localStatus]} (clic para cambiar; no modifica CESUR)`}
+      title={`Estado local: ${STATUS_LABEL[task.localStatus]} (clic para cambiar; no modifica el campus)`}
       aria-label={`Estado: ${STATUS_LABEL[task.localStatus]}`}
       className={cn(
         'grid size-6 shrink-0 place-items-center rounded-full border transition-all',

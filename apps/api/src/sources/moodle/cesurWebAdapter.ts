@@ -43,7 +43,9 @@ interface CalEvent {
 }
 
 /**
- * CESUR vía sesión web local (el servicio móvil de Moodle no está disponible para alumnos).
+ * Campus Moodle vía sesión web local (muchos centros no permiten la API de la app móvil a alumnos).
+ * Nació para el campus de CESUR; lo propio de ese centro (buzón de avisos, sufijo de grupo en los nombres, Zoom)
+ * se activa con el perfil «cesur» (CAMPUS_PROFILE). En Moodle estándar los avisos se leen de los foros de avisos.
  *
  * Fuentes de datos (todas de lectura, comprobadas el 24/10/2026):
  *  - AJAX de la web: asignaturas, estructura del curso (core_courseformat_get_state), calendario, mensajes.
@@ -54,13 +56,19 @@ interface CalEvent {
 export class CesurWebAdapter implements SourceAdapter {
   readonly id = 'cesur';
   readonly kind = 'moodle-web';
-  readonly displayName = 'CESUR Campus Online';
+  readonly displayName: string;
   readonly readOnly = true as const;
   readonly baseUrl: string;
   private readonly session: MoodleWebSession;
+  private readonly courseSuffix: RegExp | null;
 
-  constructor(cfg: AppConfig['cesur'], dataDir: string) {
+  constructor(
+    private readonly cfg: AppConfig['cesur'],
+    dataDir: string,
+  ) {
     this.baseUrl = cfg.baseUrl;
+    this.displayName = cfg.name;
+    this.courseSuffix = cfg.courseSuffix ? new RegExp(cfg.courseSuffix) : null;
     this.session = new MoodleWebSession(
       cfg.baseUrl,
       path.join(dataDir, 'browser-profile', 'cesur'),
@@ -77,6 +85,7 @@ export class CesurWebAdapter implements SourceAdapter {
   }
 
   async login(onProgress?: ProgressFn) {
+    this.requireBaseUrl();
     await this.session.ensureSession({ interactive: true, onProgress, timeoutMs: 60 * 60_000 });
     await this.session.close(); // vuelve a modo invisible para sincronizar
   }
@@ -85,9 +94,20 @@ export class CesurWebAdapter implements SourceAdapter {
     await this.session.logout();
   }
 
-  /** Inicio de sesión (una vez) en el Zoom de CESUR para acceder a las grabaciones como en tu navegador. */
+  /** Inicio de sesión (una vez) en el Zoom de tu centro (ZOOM_BASE_URL), como en tu navegador. */
   zoomLogin(onProgress?: ProgressFn) {
-    return this.session.zoomLogin('https://cesurformacion.zoom.us', onProgress);
+    if (!this.cfg.zoomBaseUrl)
+      throw new Error('Configura ZOOM_BASE_URL en .env (p. ej. https://tucentro.zoom.us).');
+    return this.session.zoomLogin(this.cfg.zoomBaseUrl, onProgress);
+  }
+
+  private requireBaseUrl() {
+    if (!this.baseUrl)
+      throw new Error('Configura la URL de tu campus en .env: MOODLE_BASE_URL=https://campus.tucentro.es');
+  }
+
+  private cleanCourseName(name: string) {
+    return (this.courseSuffix ? name.replace(this.courseSuffix, '') : name).trim();
   }
 
   /** Bandeja de avisos de Power Automate en tu OneDrive de CESUR (no escribe nada en el campus). */
@@ -169,8 +189,9 @@ export class CesurWebAdapter implements SourceAdapter {
   }
 
   async inventory(onProgress: ProgressFn = () => {}): Promise<SourceInventory> {
+    this.requireBaseUrl();
     const s = this.session;
-    onProgress('Abriendo sesión local de CESUR…');
+    onProgress(`Abriendo sesión local de ${this.displayName}…`);
     await s.ensureSession({ interactive: false, onProgress });
 
     const inv: SourceInventory = {
@@ -185,9 +206,7 @@ export class CesurWebAdapter implements SourceAdapter {
       messages: [],
       recordings: [],
       skipped: [],
-      warnings: [
-        'Acceso por sesión web: el servicio de la app móvil de Moodle no está disponible para alumnos en CESUR.',
-      ],
+      warnings: ['Acceso por sesión web (no se usa la API de la app móvil de Moodle).'],
     };
 
     onProgress('Obteniendo asignaturas…');
@@ -202,7 +221,7 @@ export class CesurWebAdapter implements SourceAdapter {
 
     for (const course of courses) {
       const subjectId = String(course.id);
-      const name = course.fullname.replace(/\s*-\s*MAD$/, '').trim();
+      const name = this.cleanCourseName(course.fullname);
       inv.subjects.push({
         externalId: subjectId,
         name,
@@ -420,6 +439,27 @@ export class CesurWebAdapter implements SourceAdapter {
               });
               break;
             }
+            case 'forum': {
+              // Solo foros de AVISOS del profesorado; los foros de debate tienen mensajes de compañeros.
+              if (!ANNOUNCEMENT_FORUM.test(title)) {
+                inv.skipped.push({
+                  subjectExternalId: subjectId,
+                  type: 'forum',
+                  name: title,
+                  reason: 'Foro de debate (solo se importan los foros de avisos)',
+                });
+                break;
+              }
+              const before = inv.messages.length;
+              await this.readAnnouncementForum(cm.id, title, subjectId, unitId, viewUrl, inv);
+              const authors = inv.messages
+                .slice(before)
+                .map((m) => m.author)
+                .filter(Boolean) as string[];
+              const subj = inv.subjects.find((x) => x.externalId === subjectId);
+              for (const a of authors) if (subj && !subj.teachers.includes(a)) subj.teachers.push(a);
+              break;
+            }
             case 'quiz':
               inv.skipped.push({
                 subjectExternalId: subjectId,
@@ -500,24 +540,25 @@ export class CesurWebAdapter implements SourceAdapter {
     }
 
     // «Comunicaciones»: buzón propio de CESUR (block_itop_mailbox) con los avisos del profesorado por asignatura.
-    onProgress('Leyendo Comunicaciones del profesorado…');
-    try {
-      const byName = new Map(inv.subjects.map((x) => [normName(x.name), x]));
-      const seen = new Set<string>();
-      for (let pageNo = 0; pageNo < 5; pageNo++) {
-        const rows = await s.parsePage<
-          {
-            id: string;
-            url: string;
-            from: string;
-            course: string;
-            subject: string;
-            date: string;
-            attach: boolean;
-          }[]
-        >(
-          `/blocks/itop_mailbox/view.php?type=inbox&page=${pageNo}`,
-          `(doc) => [...doc.querySelectorAll('table tr')].map((tr) => {
+    if (this.cfg.profile === 'cesur') {
+      onProgress('Leyendo Comunicaciones del profesorado…');
+      try {
+        const byName = new Map(inv.subjects.map((x) => [normName(x.name), x]));
+        const seen = new Set<string>();
+        for (let pageNo = 0; pageNo < 5; pageNo++) {
+          const rows = await s.parsePage<
+            {
+              id: string;
+              url: string;
+              from: string;
+              course: string;
+              subject: string;
+              date: string;
+              attach: boolean;
+            }[]
+          >(
+            `/blocks/itop_mailbox/view.php?type=inbox&page=${pageNo}`,
+            `(doc) => [...doc.querySelectorAll('table tr')].map((tr) => {
             const a = tr.querySelector('a[href*="read-message.php"]');
             const name = tr.querySelector('.mailbox-name');
             if (!a || !name) return null;
@@ -532,55 +573,56 @@ export class CesurWebAdapter implements SourceAdapter {
               attach: !!tr.querySelector('.mailbox-attachment *'),
             };
           }).filter(Boolean)`,
-        );
-        const fresh = rows.filter((r) => !seen.has(r.id));
-        if (!fresh.length) break;
-        for (const r of fresh) {
-          seen.add(r.id);
-          const subject = byName.get(normName(r.course.replace(/\s*-\s*MAD$/, '')));
-          if (subject && r.from && !subject.teachers.includes(r.from)) subject.teachers.push(r.from);
-          const body = await s.parsePage<{ html: string; files: { name: string; url: string }[] }>(
-            r.url,
-            `(doc) => ({
+          );
+          const fresh = rows.filter((r) => !seen.has(r.id));
+          if (!fresh.length) break;
+          for (const r of fresh) {
+            seen.add(r.id);
+            const subject = byName.get(normName(this.cleanCourseName(r.course)));
+            if (subject && r.from && !subject.teachers.includes(r.from)) subject.teachers.push(r.from);
+            const body = await s.parsePage<{ html: string; files: { name: string; url: string }[] }>(
+              r.url,
+              `(doc) => ({
               html: doc.querySelector('.mailbox-read-message')?.innerHTML || '',
               files: [...doc.querySelectorAll('.mailbox-attachments a[href*="pluginfile"], .mailbox-attachment-info a[href*="pluginfile"]')]
                 .map((a) => ({ name: a.textContent.trim(), url: a.href })),
             })`,
-          );
-          const attachments: RemoteMessage['attachments'] = [];
-          for (const f of body.files) {
-            const fid = `mailfile:${r.id}:${f.name}`;
-            attachments.push({ name: f.name, url: r.url, fileExternalId: fid });
-            if (subject)
-              inv.files.push({
-                externalId: fid,
-                subjectExternalId: subject.externalId,
-                unitExternalId: null,
-                title: f.name.replace(/\.[a-z0-9]{1,5}$/i, ''),
-                filename: f.name,
-                mime: mimeFromName(f.name),
-                url: r.url,
-                downloadRef: f.url,
-                version: f.url,
-                kindHint: classifyDocument(f.name),
-              });
+            );
+            const attachments: RemoteMessage['attachments'] = [];
+            for (const f of body.files) {
+              const fid = `mailfile:${r.id}:${f.name}`;
+              attachments.push({ name: f.name, url: r.url, fileExternalId: fid });
+              if (subject)
+                inv.files.push({
+                  externalId: fid,
+                  subjectExternalId: subject.externalId,
+                  unitExternalId: null,
+                  title: f.name.replace(/\.[a-z0-9]{1,5}$/i, ''),
+                  filename: f.name,
+                  mime: mimeFromName(f.name),
+                  url: r.url,
+                  downloadRef: f.url,
+                  version: f.url,
+                  kindHint: classifyDocument(f.name),
+                });
+            }
+            inv.messages.push({
+              externalId: `mail:${r.id}`,
+              subjectExternalId: subject?.externalId ?? null,
+              kind: 'announcement',
+              author: r.from || null,
+              title: r.subject || 'Comunicación',
+              bodyHtml: body.html,
+              postedAt: parseSpanishDate(r.date),
+              url: r.url,
+              version: r.id,
+              attachments,
+            });
           }
-          inv.messages.push({
-            externalId: `mail:${r.id}`,
-            subjectExternalId: subject?.externalId ?? null,
-            kind: 'announcement',
-            author: r.from || null,
-            title: r.subject || 'Comunicación',
-            bodyHtml: body.html,
-            postedAt: parseSpanishDate(r.date),
-            url: r.url,
-            version: r.id,
-            attachments,
-          });
         }
+      } catch (e) {
+        inv.warnings.push(`Comunicaciones no disponibles: ${(e as Error).message}`);
       }
-    } catch (e) {
-      inv.warnings.push(`Comunicaciones no disponibles: ${(e as Error).message}`);
     }
 
     // Mensajes: solo conversaciones individuales (tú + otra persona). Nunca grupos con compañeros.
@@ -621,7 +663,7 @@ export class CesurWebAdapter implements SourceAdapter {
       inv.warnings.push(`Mensajes no disponibles: ${(e as Error).message}`);
     }
 
-    // El profesor de cada asignatura (sacado de Comunicaciones) sirve para etiquetar «Profesor» en las transcripciones.
+    // El profesor de cada asignatura (sacado de los avisos) sirve para etiquetar «Profesor» en las transcripciones.
     for (const r of inv.recordings!) {
       r.teacher ??= inv.subjects.find((x) => x.externalId === r.subjectExternalId)?.teachers[0] ?? null;
     }
@@ -631,7 +673,101 @@ export class CesurWebAdapter implements SourceAdapter {
     );
     return inv;
   }
+  /**
+   * Foro de avisos (Moodle estándar): el primer mensaje de cada hilo, que es el aviso del profesor.
+   * Primero con la función oficial de lectura; si el campus no la permite por AJAX, con la lista de la página.
+   */
+  private async readAnnouncementForum(
+    cmid: string,
+    title: string,
+    subjectId: string,
+    unitId: string | null,
+    viewUrl: string,
+    inv: SourceInventory,
+  ) {
+    const s = this.session;
+    try {
+      const { cm } = await s.ajax<{ cm: { instance: number } }>('core_course_get_course_module', {
+        cmid: Number(cmid),
+      });
+      const { discussions } = await s.ajax<{
+        discussions: {
+          discussion: number;
+          subject: string;
+          message: string;
+          userfullname: string;
+          created: number;
+          modified: number;
+          attachments?: { filename: string; fileurl: string }[];
+        }[];
+      }>('mod_forum_get_forum_discussions', { forumid: cm.instance, sortorder: -1, page: 0, perpage: 20 });
+      for (const d of discussions) {
+        const url = `${this.baseUrl}/mod/forum/discuss.php?d=${d.discussion}`;
+        const attachments: RemoteMessage['attachments'] = [];
+        for (const a of d.attachments ?? []) {
+          const fid = `forumfile:${d.discussion}:${a.filename}`;
+          attachments.push({ name: a.filename, url, fileExternalId: fid });
+          inv.files.push({
+            externalId: fid,
+            subjectExternalId: subjectId,
+            unitExternalId: unitId,
+            title: a.filename.replace(/\.[a-z0-9]{1,5}$/i, ''),
+            filename: a.filename,
+            mime: mimeFromName(a.filename),
+            url,
+            // Con la sesión web se descarga por pluginfile.php (webservice/ exigiría un token).
+            downloadRef: a.fileurl.replace('/webservice/pluginfile.php', '/pluginfile.php'),
+            version: a.fileurl,
+            kindHint: classifyDocument(a.filename),
+          });
+        }
+        inv.messages.push({
+          externalId: `forum:${d.discussion}`,
+          subjectExternalId: subjectId,
+          kind: 'announcement',
+          author: d.userfullname || null,
+          title: d.subject || title,
+          bodyHtml: d.message ?? '',
+          postedAt: iso(d.created),
+          url,
+          version: String(d.modified),
+          attachments,
+        });
+      }
+    } catch {
+      // Sin la función por AJAX: solo títulos, autor y enlace de cada hilo (el cuerpo queda en el campus).
+      const rows = await s.parsePage<{ id: string; title: string; author: string; time: string | null }[]>(
+        viewUrl,
+        `(doc) => [...doc.querySelectorAll('[data-region="discussion-list-item"], tr.discussion')].map((tr) => {
+          const a = tr.querySelector('a[href*="discuss.php?d="]');
+          if (!a) return null;
+          const t = tr.querySelector('time[datetime]');
+          const au = tr.querySelector('[data-region="author-name"], .author, td.author');
+          return { id: new URL(a.href).searchParams.get('d'), title: a.textContent.trim(),
+                   author: au ? au.textContent.trim() : '', time: t ? t.getAttribute('datetime') : null };
+        }).filter(Boolean).slice(0, 20)`,
+      );
+      for (const r of rows) {
+        const url = `${this.baseUrl}/mod/forum/discuss.php?d=${r.id}`;
+        inv.messages.push({
+          externalId: `forum:${r.id}`,
+          subjectExternalId: subjectId,
+          kind: 'announcement',
+          author: r.author || null,
+          title: r.title,
+          bodyHtml: `<p><a href="${url}">Ver el aviso en el campus</a></p>`,
+          postedAt: r.time ? new Date(r.time).toISOString() : null,
+          url,
+          version: `${r.id}:${r.time ?? ''}`,
+          attachments: [],
+        });
+      }
+    }
+  }
 }
+
+/** Foros cuyos mensajes publica el profesorado (avisos, anuncios, novedades, tablón…). */
+const ANNOUNCEMENT_FORUM = /aviso|anuncio|novedad|noticia|tabl[oó]n|news|announcement/i;
 
 /** Textos de un proyecto Captivate (accstr), sin duplicados ni mensajes de interfaz o de feedback. */
 export function extractCaptivateTexts(js: string): string[] {

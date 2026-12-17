@@ -138,7 +138,7 @@ export function SourcesPage() {
                   : 'No se completó el inicio de sesión'}
               </div>
               <p className="text-muted mt-1 text-xs">
-                Tú introduces usuario, contraseña y MFA directamente en la web de CESUR/Microsoft. StudyVault
+                Tú introduces usuario, contraseña y MFA directamente en la web de tu campus (o de Microsoft/Google). StudyVault
                 no ve ni guarda tus credenciales: solo recibe el token de la API móvil oficial al terminar.
               </p>
               {loginStatus.data?.log.map((l, i) => (

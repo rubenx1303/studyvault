@@ -124,7 +124,7 @@ export class Outbox {
       schema: 'studyvault.event.v1',
       id: `run-${runId}`,
       type: 'summary',
-      title: `${events.length} novedades en CESUR`,
+      title: `${events.length} novedades en el campus`,
       subject: null,
       dueAt: due?.dueAt ?? null,
       url: null,

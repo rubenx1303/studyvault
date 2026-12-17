@@ -54,7 +54,7 @@ export function ExamPage() {
     <div>
       <PageHeader
         title="Modo examen"
-        subtitle="Simulacros generados con tus unidades, corrección explicada y detección de temas débiles. No afecta a CESUR."
+        subtitle="Simulacros generados con tus unidades, corrección explicada y detección de temas débiles. No afecta al campus."
       />
       <LlmNotice />
 

@@ -197,7 +197,7 @@ export function buildDigest(db: Db, opts: Opts): Digest {
   const subject = `StudyVault · ${day}${counts.length ? ` · ${counts.join(', ')}` : ' · sin novedades'}`;
 
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(subject)}</title><style>${STYLE}</style></head><body>
-<h1>Tu resumen de CESUR</h1>
+<h1>Tu resumen del campus</h1>
 <div class="sub">${esc(day)} · novedades desde ${esc(fmt(opts.since.toISOString()))}</div>
 ${opts.warning ? `<div class="box">${esc(opts.warning)}</div>` : ''}
 ${overdue.length ? `<div class="box" style="background:#fee2e2"><b>Vencidas y sin entregar:</b>${ul(overdue.map((t) => `<b>${esc(fmt(t.due_at))}</b>: ${link(t.title, t.url)} <span class="muted">· ${esc(t.subject ?? '')}</span>`))}</div>` : ''}

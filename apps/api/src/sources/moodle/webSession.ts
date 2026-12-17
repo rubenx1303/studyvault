@@ -25,6 +25,9 @@ export class MoodleWebSession {
     'core_calendar_get_action_events_by_timesort',
     'core_message_get_conversations',
     'core_message_get_conversation_messages',
+    // Foros de avisos del profesorado (Moodle estándar): solo lectura.
+    'core_course_get_course_module',
+    'mod_forum_get_forum_discussions',
   ]);
 
   constructor(
@@ -90,7 +93,7 @@ export class MoodleWebSession {
     if (await this.isLoggedIn(page)) return page;
 
     // Intento de SSO automático con el proveedor de identidad (Office 365).
-    log('Renovando la sesión de CESUR mediante Office 365…');
+    log('Renovando la sesión del campus (inicio de sesión único)…');
     await page.goto(`${this.baseUrl}/login/index.php`, { waitUntil: 'domcontentloaded' });
     const sso = page.locator('a[href*="/auth/oauth2/login.php"]').first();
     if (await sso.count()) {
@@ -102,7 +105,7 @@ export class MoodleWebSession {
     if (!opts.interactive) {
       await this.close();
       throw new SourceAuthError(
-        'La sesión de CESUR ha caducado: inicia sesión de nuevo en StudyVault (Fuentes → Iniciar sesión).',
+        'La sesión del campus ha caducado: inicia sesión de nuevo en StudyVault (Fuentes → Iniciar sesión).',
       );
     }
 
@@ -142,7 +145,7 @@ export class MoodleWebSession {
     )) as { error?: boolean; data?: T; exception?: { errorcode?: string; message?: string } };
     if (res.error) {
       if (res.exception?.errorcode === 'servicerequireslogin')
-        throw new SourceAuthError('Sesión de CESUR caducada');
+        throw new SourceAuthError('Sesión del campus caducada');
       throw new Error(
         `${methodname}: ${res.exception?.errorcode ?? ''} ${res.exception?.message ?? ''}`.trim(),
       );
@@ -511,7 +514,7 @@ export class MoodleWebSession {
     const page = await this.open(false);
     await page.bringToFront().catch(() => {});
     await page.goto(`${zoomBase}/signin`, { waitUntil: 'domcontentloaded' }).catch(() => {});
-    onProgress?.('Elige tu cuenta de CESUR en la ventana de Zoom (inicio de sesión de Microsoft)…');
+    onProgress?.('Elige tu cuenta del centro en la ventana de Zoom (inicio de sesión de Microsoft)…');
     const deadline = Date.now() + 15 * 60_000;
     while (Date.now() < deadline) {
       await page.waitForTimeout(2000);

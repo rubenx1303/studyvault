@@ -79,7 +79,7 @@ export function Dashboard() {
               </Link>
             }
           >
-            Inicia sesión en CESUR (tú introduces la contraseña en el navegador), revisa el inventario y
+            Inicia sesión en tu campus (tú introduces la contraseña en el navegador), revisa el inventario y
             sincroniza. Todo se guarda solo en este equipo.
           </Empty>
         </Card>

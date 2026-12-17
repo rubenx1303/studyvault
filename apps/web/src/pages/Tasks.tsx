@@ -47,7 +47,7 @@ export function TasksPage() {
     <div>
       <PageHeader
         title="Tareas"
-        subtitle="Entregas del campus con su estado real (entregada / calificada). StudyVault nunca modifica nada en CESUR."
+        subtitle="Entregas del campus con su estado real (entregada / calificada). StudyVault nunca modifica nada en el campus."
         actions={
           <Select
             value={subjectId ?? ''}

@@ -12,7 +12,7 @@ export class CesurAdapter extends MoodleAdapter {
     super(
       {
         id: 'cesur',
-        displayName: 'CESUR Campus Online',
+        displayName: cfg.name,
         baseUrl: cfg.baseUrl,
         browserChannel: cfg.browserChannel,
         includePrivateMessages: cfg.includePrivateMessages,

@@ -55,6 +55,6 @@ describe('bandeja: control de inundación', () => {
     expect(await outbox.publishSyncRun(first)).toBe(0); // importación inicial: silencio
     db.run(`UPDATE sync_runs SET status = 'ok' WHERE id = ?`, first);
     expect(await outbox.publishSyncRun(addRun(25))).toBe(1); // 25 novedades → 1 resumen
-    expect(JSON.parse(sent[0]!)).toMatchObject({ type: 'summary', title: '25 novedades en CESUR' });
+    expect(JSON.parse(sent[0]!)).toMatchObject({ type: 'summary', title: '25 novedades en el campus' });
   });
 });

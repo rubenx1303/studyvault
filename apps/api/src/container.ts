@@ -16,6 +16,7 @@ import { createTranscriptionProvider } from './transcription/providers';
 import { SecretStore } from './security/secretStore';
 import { CesurAdapter } from './sources/moodle/cesurAdapter';
 import { CesurWebAdapter } from './sources/moodle/cesurWebAdapter';
+import { LocalFolderAdapter } from './sources/local/localFolderAdapter';
 import type { SourceAdapter } from './sources/types';
 import { SyncService } from './sync/syncService';
 
@@ -53,13 +54,18 @@ export function createContainer(config: AppConfig) {
     repo.upsertSource(a.id, a.kind, a.displayName, { baseUrl: a.baseUrl });
   };
   if (config.mode === 'demo') register(new DemoAdapter());
-  // CESUR no permite a los alumnos el servicio móvil de Moodle → acceso por sesión web local (ver ADR-013).
-  else
-    register(
-      config.cesur.access === 'api'
-        ? new CesurAdapter(config.cesur, secrets)
-        : new CesurWebAdapter(config.cesur, config.paths.data),
-    );
+  else {
+    // Campus Moodle (si hay URL). Por defecto, sesión web local: muchos centros no permiten la API móvil (ADR-013).
+    if (config.cesur.baseUrl)
+      register(
+        config.cesur.access === 'api'
+          ? new CesurAdapter(config.cesur, secrets)
+          : new CesurWebAdapter(config.cesur, config.paths.data),
+      );
+    // Carpeta local de apuntes: la vía universal para cualquier plataforma.
+    if (config.localFolder)
+      register(new LocalFolderAdapter('carpeta', config.localFolder.name, config.localFolder.path));
+  }
   repo.upsertSource('uploads', 'upload', 'Subidas manuales');
 
   // Avisos para Power Automate subidos directamente al OneDrive de CESUR con la sesión local de Microsoft.

@@ -56,8 +56,12 @@ export function backupDatabase(db: Db, dir: string, keep = 7): string | null {
   const tasks = db.get<{ n: number }>('SELECT COUNT(*) n FROM tasks')?.n ?? 0;
   const docs = db.get<{ n: number }>('SELECT COUNT(*) n FROM documents')?.n ?? 0;
   if (tasks + docs === 0) return null;
-  if (fs.existsSync(file)) fs.rmSync(file);
-  db.raw.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  // VACUUM INTO no sobrescribe: se escribe en un temporal y después se sustituye la copia del día.
+  const tmp = `${file}.tmp`;
+  fs.rmSync(tmp, { force: true });
+  db.raw.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+  fs.rmSync(file, { force: true });
+  fs.renameSync(tmp, file);
   const old = fs
     .readdirSync(dir)
     .filter((f) => /^studyvault-\d{4}-\d{2}-\d{2}\.db$/.test(f))

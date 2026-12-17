@@ -198,7 +198,7 @@ export function ArchitecturePage() {
           <Card>
             <CardHeader title="Seguridad y privacidad" icon={<Lock className="size-4" />} />
             <ul className="text-muted space-y-2 px-5 pb-5 text-xs leading-relaxed">
-              <li>• Nunca se guardan usuario ni contraseña de CESUR: login manual (MFA incluido).</li>
+              <li>• Nunca se guardan usuario ni contraseña del campus: login manual (MFA incluido).</li>
               <li>• Token de API cifrado con DPAPI, fuera de Git y borrable con un clic.</li>
               <li>• Lista blanca de funciones Moodle de solo lectura.</li>
               <li>• API ligada a 127.0.0.1; los documentos no salen del equipo (embeddings locales).</li>

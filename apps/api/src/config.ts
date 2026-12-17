@@ -4,6 +4,9 @@ import { z } from 'zod';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
+/** URL opcional: una variable vacía en .env (`MOODLE_BASE_URL=`) cuenta como no configurada. */
+const optionalUrl = z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional());
+
 const EnvSchema = z.object({
   STUDYVAULT_MODE: z.enum(['personal', 'demo']).default('personal'),
   API_PORT: z.coerce.number().int().default(4317),
@@ -12,10 +15,26 @@ const EnvSchema = z.object({
   DATA_DIR: z.string().optional(),
   LOG_LEVEL: z.string().default('info'),
 
-  CESUR_BASE_URL: z.string().url().default('https://campusonline2026.cesurformacion.com'),
+  /** URL de tu campus Moodle. `CESUR_BASE_URL` se acepta como nombre antiguo. */
+  MOODLE_BASE_URL: optionalUrl,
+  CESUR_BASE_URL: optionalUrl,
+  /** Nombre que se muestra para la fuente (p. ej. «Campus de mi instituto»). */
+  CAMPUS_NAME: z.string().optional(),
+  /**
+   * Perfil del campus: moodle = Moodle estándar (avisos en foros) · cesur = extras de CESUR (buzón propio de avisos,
+   * sufijo de grupo en los nombres, Zoom de CESUR) · auto = cesur si la URL es de cesurformacion, si no moodle.
+   */
+  CAMPUS_PROFILE: z.enum(['auto', 'moodle', 'cesur']).default('auto'),
+  /** Expresión regular para limpiar el final de los nombres de asignatura (p. ej. "\s*-\s*MAD$"). */
+  CAMPUS_COURSE_SUFFIX: z.string().optional(),
+  /** Zoom de tu centro (solo para `cesur:login -- --zoom`); opcional. */
+  ZOOM_BASE_URL: optionalUrl,
+  /** Carpeta con apuntes ya descargados (<carpeta>/<Asignatura>/<Unidad>/<fichero>): vale para cualquier plataforma. */
+  LOCAL_FOLDER: z.string().optional(),
+  LOCAL_FOLDER_NAME: z.string().default('Mis apuntes'),
   CESUR_BROWSER_CHANNEL: z.enum(['msedge', 'chrome', 'chromium']).default('msedge'),
   CESUR_INCLUDE_PRIVATE_MESSAGES: z.stringbool().default(false),
-  /** web = sesión de navegador local (por defecto: CESUR no permite la API móvil a alumnos) | api = token de la app móvil */
+  /** web = sesión de navegador local (por defecto; muchos centros no permiten la API móvil a alumnos) | api = token */
   CESUR_ACCESS: z.enum(['web', 'api']).default('web'),
 
   EMBEDDINGS_PROVIDER: z.enum(['local', 'openai-compatible', 'ollama']).default('local'),
@@ -64,6 +83,27 @@ const HOME = path.resolve(
 );
 const dataDir = path.resolve(HOME, env.DATA_DIR ?? (isDemo ? 'data-demo' : 'data'));
 
+function campusConfig() {
+  const baseUrl = (env.MOODLE_BASE_URL ?? env.CESUR_BASE_URL ?? '').replace(/\/+$/, '');
+  const profile =
+    env.CAMPUS_PROFILE !== 'auto'
+      ? env.CAMPUS_PROFILE
+      : /cesurformacion/i.test(baseUrl)
+        ? ('cesur' as const)
+        : ('moodle' as const);
+  const cesur = profile === 'cesur';
+  return {
+    baseUrl,
+    profile,
+    name: env.CAMPUS_NAME ?? (cesur ? 'CESUR Campus Online' : 'Campus Moodle'),
+    courseSuffix: env.CAMPUS_COURSE_SUFFIX ?? (cesur ? '\\s*-\\s*MAD$' : null),
+    zoomBaseUrl: env.ZOOM_BASE_URL ?? (cesur ? 'https://cesurformacion.zoom.us' : null),
+    browserChannel: env.CESUR_BROWSER_CHANNEL,
+    includePrivateMessages: env.CESUR_INCLUDE_PRIVATE_MESSAGES,
+    access: env.CESUR_ACCESS,
+  };
+}
+
 export const config = {
   root: ROOT,
   mode: (isDemo ? 'demo' : 'personal') as 'personal' | 'demo',
@@ -80,12 +120,11 @@ export const config = {
     tools: path.join(HOME, 'tools'), // binarios locales (whisper.cpp, ffmpeg)
     webDist: path.join(ROOT, 'apps', 'web', 'dist'),
   },
-  cesur: {
-    baseUrl: env.CESUR_BASE_URL.replace(/\/+$/, ''),
-    browserChannel: env.CESUR_BROWSER_CHANNEL,
-    includePrivateMessages: env.CESUR_INCLUDE_PRIVATE_MESSAGES,
-    access: env.CESUR_ACCESS,
-  },
+  // Fuente «campus» (el id interno sigue siendo 'cesur' para no perder datos de instalaciones existentes).
+  cesur: campusConfig(),
+  localFolder: env.LOCAL_FOLDER
+    ? { path: path.resolve(env.LOCAL_FOLDER), name: env.LOCAL_FOLDER_NAME }
+    : null,
   embeddings: {
     provider: env.EMBEDDINGS_PROVIDER,
     model: env.EMBEDDINGS_MODEL,

@@ -38,10 +38,23 @@ const c = createContainer(config);
 {
   const { backupDatabase } = await import('./db/backup');
   const path = await import('node:path');
-  const saved = backupDatabase(c.db, path.join(path.dirname(config.paths.data), 'backups'));
-  if (saved) console.log(`Copia de seguridad: ${saved}`);
+  try {
+    const saved = backupDatabase(c.db, path.join(path.dirname(config.paths.data), 'backups'));
+    if (saved) console.log(`Copia de seguridad: ${saved}`);
+  } catch (e) {
+    console.log(`Aviso: no se pudo hacer la copia de seguridad (${(e as Error).message})`);
+  }
 }
-const sourceId = config.mode === 'demo' ? 'demo-campus' : 'cesur';
+// Fuente: --fuente <id> (cesur = campus, carpeta = carpeta local); por defecto el campus si está configurado.
+const fArg = process.argv.indexOf('--fuente');
+const sourceId =
+  fArg > 0
+    ? process.argv[fArg + 1]!
+    : config.mode === 'demo'
+      ? 'demo-campus'
+      : c.adapters.has('cesur')
+        ? 'cesur'
+        : 'carpeta';
 const adapter = c.adapters.get(sourceId);
 if (!adapter) throw new Error(`Fuente ${sourceId} no disponible`);
 

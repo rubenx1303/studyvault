@@ -108,7 +108,7 @@ try {
 \x1b[32m✔ StudyVault instalado.\x1b[0m
 
   Probar ya, con datos inventados:   npm run dev:demo      → http://localhost:5173
-  Con tu campus (Moodle):            1) revisa CESUR_BASE_URL en .env
+  Con tu campus (Moodle):            1) pon MOODLE_BASE_URL (o LOCAL_FOLDER) en .env
                                      2) npm run cesur:login   (inicias sesión tú, en el navegador)
                                      3) npm run dev           → pulsa «Sincronizar ahora»
   Transcribir videoclases:           npm run setup -- --transcripcion

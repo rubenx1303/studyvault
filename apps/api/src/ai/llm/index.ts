@@ -48,7 +48,7 @@ export function createLlmProvider(cfg: AppConfig): LlmProvider {
       });
     }
     case 'anthropic':
-      return new AnthropicLlm(l.model ?? 'claude-haiku-5-5', l.apiKey ?? '');
+      return new AnthropicLlm(l.model ?? '', l.apiKey ?? '');
     default:
       return new NoLlm();
   }
@@ -126,7 +126,7 @@ class AnthropicLlm implements LlmProvider {
     readonly model: string,
     private readonly apiKey: string,
   ) {
-    this.available = Boolean(apiKey);
+    this.available = Boolean(apiKey && model); // requiere LLM_API_KEY y LLM_MODEL en .env
   }
 
   async chat(messages: ChatMessage[], opts: ChatOptions = {}): Promise<string> {
