@@ -212,3 +212,7 @@ La arquitectura está desacoplada por interfaces (`SourceAdapter`, `EmbeddingPro
 npm run dev          # API :4317 + web :5173
 npm run typecheck && npm run lint && npm test
 ```
+
+## Licencia
+
+[MIT](LICENSE): puedes usarlo, modificarlo y distribuirlo libremente manteniendo el aviso de autoría. Los materiales de tu campus no forman parte del proyecto ni de la licencia: son de tu centro y no se publican.
