@@ -12,6 +12,9 @@ Además del uso diario, es un proyecto de automatización, gestión documental, 
 
 <p align="center"><b>Tu campus (o una carpeta con tus apuntes)</b> → <b>StudyVault</b> → panel web · preguntas con citas · tutorías resumidas · resumen PDF diario por correo</p>
 
+<p align="center"><img src="docs/img/inicio.png" alt="Panel de inicio de StudyVault con datos de demostración" width="900"></p>
+<p align="center"><sub>Capturas del <b>modo demo</b>: el campus, las asignaturas, los profesores y las tareas son ficticios.</sub></p>
+
 ---
 
 ## Pruébalo en 2 minutos (modo demo, datos inventados)
@@ -47,6 +50,24 @@ Abre **http://localhost:5173**. El modo demo usa un campus ficticio (asignaturas
 | **«¿Qué ha cambiado?»**        | Novedades desde la última vez: documentos, tareas, avisos y tutorías.                                                                                                                                                                          |
 | **Resumen diario por correo**  | PDF por asignatura con lo urgente, los avisos, las tutorías resumidas y las entregas de las próximas 3 semanas.                                                                                                                                |
 | **Acceso desde el móvil**      | Por una red privada (Tailscale), sin abrir nada a Internet.                                                                                                                                                                                    |
+
+
+### Capturas
+
+| Tutoría de Zoom resumida, con temas y minutos | Asignatura organizada por unidades |
+|---|---|
+| <img src="docs/img/videoclase.png" alt="Videoclase transcrita y resumida"> | <img src="docs/img/asignatura.png" alt="Asignatura con unidades y documentos"> |
+| **Tareas** pendientes y entregadas | **Arquitectura** en vivo (y su equivalente en Azure) |
+| <img src="docs/img/tareas.png" alt="Tareas"> | <img src="docs/img/arquitectura.png" alt="Arquitectura"> |
+
+<p align="center">
+  <img src="docs/img/movil-inicio.png" alt="StudyVault en el móvil: inicio" width="260">
+  &nbsp;
+  <img src="docs/img/movil-videoclase.png" alt="StudyVault en el móvil: videoclase" width="260">
+  &nbsp;
+  <img src="docs/img/movil-tareas.png" alt="StudyVault en el móvil: tareas" width="260">
+  <br><sub>También desde el móvil (iPhone por Tailscale).</sub>
+</p>
 
 ## Cómo funciona por dentro
 

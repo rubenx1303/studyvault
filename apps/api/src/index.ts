@@ -52,7 +52,8 @@ await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024, files: 1 }
 await registerRoutes(app, container);
 
 if (fs.existsSync(config.paths.webDist)) {
-  await app.register(fastifyStatic, { root: config.paths.webDist, wildcard: false });
+  // wildcard: se sirve lo que haya en disco en cada petición (al recompilar la web cambian los nombres de los ficheros).
+  await app.register(fastifyStatic, { root: config.paths.webDist, wildcard: true });
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/api/')
       ? reply.status(404).send({ error: 'No encontrado' })

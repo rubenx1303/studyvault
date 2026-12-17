@@ -79,7 +79,7 @@ export function SubjectPage() {
       </div>
 
       {tab === 'units' && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {units.map((u) => {
             const docs = documents.filter((d) => d.unitId === u.id);
             const unitTasks = tasks.filter((t) => t.unitId === u.id);

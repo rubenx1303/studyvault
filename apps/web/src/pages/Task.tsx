@@ -48,7 +48,7 @@ export function TaskPage() {
           </div>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-2">
           <Card className="animate-in p-5">
             <div className="mb-4 flex flex-wrap gap-2">

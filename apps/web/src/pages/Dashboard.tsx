@@ -28,7 +28,7 @@ export function Dashboard() {
 
   if (isLoading || !data) {
     return (
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-48" />
         ))}
@@ -114,7 +114,7 @@ export function Dashboard() {
             </Card>
           </Link>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card className="animate-in lg:col-span-2" style={{ animationDelay: '40ms' }}>
               <CardHeader
                 title="Próximas entregas"
@@ -232,7 +232,7 @@ export function Dashboard() {
                 icon={<FileText className="size-4" />}
                 action={<SeeAll to="/documents" />}
               />
-              <div className="grid px-2 pb-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 px-2 pb-3 sm:grid-cols-2">
                 {data.newDocuments.map((d) => (
                   <DocRow key={d.id} doc={d} />
                 ))}

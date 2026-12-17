@@ -106,7 +106,7 @@ export function StudyPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
           <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Herramientas de estudio">
             {TOOLS.map((t) => (
               <button

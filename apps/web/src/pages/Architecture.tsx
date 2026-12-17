@@ -34,8 +34,8 @@ export function ArchitecturePage() {
       title: 'Fuentes',
       now: source ? `${source.name} (${source.kind})` : '—',
       detail:
-        'SourceAdapter: CesurAdapter → API REST oficial de Moodle (solo lectura). Login manual en navegador; token cifrado con DPAPI.',
-      azure: 'Mismo adaptador; futuros: SharePoint / OneDrive (Microsoft Graph)',
+        'SourceAdapter: campus Moodle con tu sesión del navegador (Playwright, solo lectura), carpeta local u otro adaptador. Login manual; nunca se guarda la contraseña.',
+      azure: 'Mismo adaptador; más fuentes: SharePoint / OneDrive (Microsoft Graph), Canvas, Classroom…',
     },
     {
       icon: <Workflow className="size-4" />,
@@ -49,7 +49,7 @@ export function ArchitecturePage() {
       icon: <FileText className="size-4" />,
       title: 'Almacén documental',
       now: data?.storage.files ?? '',
-      detail: 'Organización automática DAM › Asignatura › Unidad, con metadatos y URL de origen.',
+      detail: 'Organización automática Asignatura › Unidad, con metadatos y URL de origen.',
       azure: 'Azure Blob Storage (Managed Identity)',
     },
     {
@@ -114,7 +114,7 @@ export function ArchitecturePage() {
         actions={data && <Badge tone={data.mode === 'demo' ? 'warn' : 'accent'}>Modo {data.mode}</Badge>}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
         <div>
           <div className="text-muted mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-1 text-[0.7rem] font-semibold tracking-wider uppercase">
             <span>Implementación actual (local)</span>
@@ -126,7 +126,7 @@ export function ArchitecturePage() {
           <ol className="space-y-0">
             {steps.map((s, i) => (
               <li key={s.title} className="animate-in" style={{ animationDelay: `${i * 50}ms` }}>
-                <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
+                <div className="grid grid-cols-1 grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
                   <Card className="p-4">
                     <div className="flex items-center gap-2.5">
                       <span
@@ -168,8 +168,8 @@ export function ArchitecturePage() {
           <Card>
             <CardHeader title="Pitch de 30 segundos" icon={<Boxes className="size-4" />} />
             <p className="text-muted px-5 pb-5 text-sm leading-relaxed">
-              Un <b className="text-[var(--text)]">adaptador</b> lee el campus Moodle con su API oficial en
-              solo lectura. Una <b className="text-[var(--text)]">ingesta incremental</b> descarga solo lo
+              Un <b className="text-[var(--text)]">adaptador</b> lee tu campus (o una carpeta con tus apuntes)
+              en solo lectura. Una <b className="text-[var(--text)]">ingesta incremental</b> descarga solo lo
               nuevo, extrae el texto por página y lo trocea. Cada fragmento se convierte en un{' '}
               <b className="text-[var(--text)]">embedding</b> y se indexa junto a un índice léxico. Al
               preguntar, una <b className="text-[var(--text)]">búsqueda híbrida</b> recupera los fragmentos
@@ -199,7 +199,7 @@ export function ArchitecturePage() {
             <CardHeader title="Seguridad y privacidad" icon={<Lock className="size-4" />} />
             <ul className="text-muted space-y-2 px-5 pb-5 text-xs leading-relaxed">
               <li>• Nunca se guardan usuario ni contraseña del campus: login manual (MFA incluido).</li>
-              <li>• Token de API cifrado con DPAPI, fuera de Git y borrable con un clic.</li>
+              <li>• Sesión del navegador local, fuera de Git y borrable con un clic.</li>
               <li>• Lista blanca de funciones Moodle de solo lectura.</li>
               <li>• API ligada a 127.0.0.1; los documentos no salen del equipo (embeddings locales).</li>
               <li>• Minimización: avisos del profesorado, sin mensajes privados por defecto.</li>

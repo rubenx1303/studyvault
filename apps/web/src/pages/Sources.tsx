@@ -138,8 +138,9 @@ export function SourcesPage() {
                   : 'No se completó el inicio de sesión'}
               </div>
               <p className="text-muted mt-1 text-xs">
-                Tú introduces usuario, contraseña y MFA directamente en la web de tu campus (o de Microsoft/Google). StudyVault
-                no ve ni guarda tus credenciales: solo recibe el token de la API móvil oficial al terminar.
+                Tú introduces usuario, contraseña y MFA directamente en la web de tu campus (o de
+                Microsoft/Google). StudyVault no ve ni guarda tus credenciales: solo recibe el token de la API
+                móvil oficial al terminar.
               </p>
               {loginStatus.data?.log.map((l, i) => (
                 <div key={i} className="text-muted mt-1 font-mono text-xs">
@@ -155,7 +156,7 @@ export function SourcesPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="animate-in lg:col-span-2">
           <CardHeader
             title="Registro"
@@ -259,7 +260,7 @@ function InventoryView({ runId }: { runId: number }) {
         icon={<ClipboardList className="size-4" />}
         subtitle={`${inv.account ?? ''} · generado ${dateTime(inv.generatedAt)}${inv.platform?.release ? ` · Moodle ${String(inv.platform.release)}` : ''}`}
       />
-      <div className="grid grid-cols-3 gap-3 px-5 sm:grid-cols-6">
+      <div className="grid grid-cols-1 grid-cols-3 gap-3 px-5 sm:grid-cols-6">
         {[
           ['Asignaturas', inv.totals.subjects],
           ['Unidades', inv.totals.units],
@@ -300,7 +301,7 @@ function InventoryView({ runId }: { runId: number }) {
               </span>
             </button>
             {open === s.externalId && (
-              <div className="grid gap-4 px-10 pb-4 text-sm md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 px-10 pb-4 text-sm md:grid-cols-2">
                 <div>
                   {s.teachers.length > 0 && (
                     <p className="text-muted mb-2 text-xs">Profesorado: {s.teachers.join(', ')}</p>

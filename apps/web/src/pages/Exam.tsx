@@ -59,7 +59,7 @@ export function ExamPage() {
       <LlmNotice />
 
       {!create.data && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className="animate-in p-5 lg:col-span-2">
             <div className="space-y-4">
               <div>

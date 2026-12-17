@@ -335,7 +335,7 @@ function AnalysisView({
   );
   if (tab === 'summary')
     return (
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="animate-in p-6 lg:col-span-2">
           <Markdown text={a.summary} />
           {footer}
@@ -367,7 +367,7 @@ function AnalysisView({
     );
   if (tab === 'topics')
     return (
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Section title="Temas tratados">
           <List items={a.topics} onSeek={onSeek} empty="—" />
         </Section>
@@ -378,7 +378,7 @@ function AnalysisView({
     );
   if (tab === 'concepts')
     return (
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Section title="Conceptos importantes">
           <List
             items={a.concepts.map((c) => ({
@@ -404,7 +404,7 @@ function AnalysisView({
       </div>
     );
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Section
         title="Indicado explícitamente para el examen"
         icon={<GraduationCap className="size-4 text-red-500" />}

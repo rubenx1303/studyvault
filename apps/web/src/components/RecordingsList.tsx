@@ -32,7 +32,7 @@ export function RecordingsList({ subjectId }: { subjectId: number }) {
   const t = settings.data?.transcription;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <Card className="animate-in p-2 lg:col-span-2">
         {data.length === 0 ? (
           <Empty icon={<Video className="size-5" />} title="Sin videoclases">
