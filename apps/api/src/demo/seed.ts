@@ -8,6 +8,12 @@ const { config } = await import('../config');
 const { createContainer } = await import('../container');
 const { DemoAdapter } = await import('./demoAdapter');
 
+// Salvaguarda: solo se borra la carpeta de la demo, nunca la de datos personales.
+if (path.basename(config.paths.data) !== 'data-demo') {
+  throw new Error(
+    `demo:seed se niega a borrar ${config.paths.data}: no es la carpeta de la demo (data-demo).`,
+  );
+}
 fs.rmSync(config.paths.data, { recursive: true, force: true });
 fs.mkdirSync(config.paths.data, { recursive: true });
 
